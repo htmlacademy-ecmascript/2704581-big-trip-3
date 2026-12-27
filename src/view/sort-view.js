@@ -33,6 +33,8 @@ function createSortTemplate() {
 }
 
 export default class SortView extends AbstractView {
+  #sortInputs = this.element.elements.namedItem('trip-sort');
+
   get template() {
     return createSortTemplate();
   }
@@ -42,7 +44,7 @@ export default class SortView extends AbstractView {
   }
 
   setActiveSort(sortType) {
-    this.element.querySelector(`#${sortType}`).checked = true;
+    this.#sortInputs.value = sortType;
   }
 
   setSortChangeHandler(callback) {

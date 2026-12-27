@@ -9,7 +9,14 @@ import PointPresenter from './point-presenter.js';
 import EventEditFormView from '../view/event-edit-form/event-edit-form-view.js';
 import UiBlocker from '../framework/ui-blocker/ui-blocker.js';
 
-const UI_BLOCKER_DELAY_MS = 100;
+const BLOCKED_EVENTS = ['click', 'keydown', 'beforeinput', 'submit'];
+
+function preventInteraction(evt) {
+  evt.preventDefault();
+  evt.stopPropagation();
+}
+
+const SPINNER_DELAY_MS = 100;
 const UI_BLOCKER_RELEASE_THRESHOLD_MS = 300;
 
 export default class BoardPresenter {
@@ -29,7 +36,7 @@ export default class BoardPresenter {
 
   #isRequestPending = false;
   #uiBlocker = new UiBlocker({
-    lowerLimit: UI_BLOCKER_DELAY_MS,
+    lowerLimit: SPINNER_DELAY_MS,
     upperLimit: UI_BLOCKER_RELEASE_THRESHOLD_MS,
   });
 
@@ -218,6 +225,7 @@ export default class BoardPresenter {
     let requestFailed = false;
 
     this.#isRequestPending = true;
+    BLOCKED_EVENTS.forEach((type) => document.addEventListener(type, preventInteraction, true));
     this.#uiBlocker.block();
 
     try {
@@ -241,6 +249,7 @@ export default class BoardPresenter {
       requestFailed = true;
     } finally {
       this.#isRequestPending = false;
+      BLOCKED_EVENTS.forEach((type) => document.removeEventListener(type, preventInteraction, true));
       this.#uiBlocker.unblock();
 
       finishRequest?.(requestFailed);

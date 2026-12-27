@@ -1,6 +1,7 @@
-import flatpickr from 'flatpickr';
+import utc from 'dayjs/plugin/utc';
 import dayjs from 'dayjs';
-import { FORM_DATE_FORMAT } from '../const.js';
+
+dayjs.extend(utc);
 
 const DATE_FORMAT = 'MMM DD';
 const TIME_FORMAT = 'HH:mm';
@@ -8,11 +9,11 @@ const MINUTES_IN_HOUR = 60;
 const HOURS_IN_DAY = 24;
 
 function humanizePointDate(date) {
-  return date ? dayjs(date).format(DATE_FORMAT) : '';
+  return date ? dayjs.utc(date).format(DATE_FORMAT) : '';
 }
 
 function humanizePointTime(date) {
-  return date ? dayjs(date).format(TIME_FORMAT) : '';
+  return date ? dayjs.utc(date).format(TIME_FORMAT) : '';
 }
 
 function getPointDuration(dateFrom, dateTo) {
@@ -37,11 +38,15 @@ function getPointDuration(dateFrom, dateTo) {
 }
 
 function humanizeFormDate(date) {
-  return date ? flatpickr.formatDate(new Date(date), FORM_DATE_FORMAT) : '';
+  return date ? dayjs.utc(date).format('DD/MM/YY HH:mm') : '';
+}
+
+function getUtcDateFromPicker(date) {
+  return date ? dayjs(date).utc(true).toISOString() : '';
 }
 
 function isEscapeKey(evt) {
   return evt.key === 'Escape';
 }
 
-export { isEscapeKey, humanizePointDate, humanizePointTime, getPointDuration, humanizeFormDate };
+export { getUtcDateFromPicker, isEscapeKey, humanizePointDate, humanizePointTime, getPointDuration, humanizeFormDate };

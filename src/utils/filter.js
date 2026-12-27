@@ -2,10 +2,10 @@ import { FilterType } from '../const.js';
 
 export function getFilteredPoints(points, filter) {
   const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  todayStart.setUTCHours(0, 0, 0, 0);
 
   const tomorrowStart = new Date(todayStart);
-  tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+  tomorrowStart.setUTCDate(tomorrowStart.getUTCDate() + 1);
 
   switch (filter) {
     case FilterType.FUTURE:

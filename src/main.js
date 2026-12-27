@@ -11,11 +11,14 @@ import LoadingView from './view/loading-view.js';
 import LoadingErrorView from './view/loading-error-view.js';
 
 const END_POINT = 'https://24.objects.htmlacademy.pro/big-trip';
-const AUTHORIZATION = 'Basic 8f31c7d9e42b60a5';
-const pointsApiService = new PointsApiService(END_POINT, AUTHORIZATION);
+const token = Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+  byte.toString(16).padStart(2, '0'),
+).join('');
+const authorization = `Basic ${token}`;
+const pointsApiService = new PointsApiService(END_POINT, authorization);
 
 const tripMainElement = document.querySelector('.trip-main');
-const filterContainer = document.querySelector('.trip-controls__filters');
+const filterContainerElement = document.querySelector('.trip-controls__filters');
 const tripEventsElement = document.querySelector('.trip-events');
 
 const offersModel = new OffersModel();
@@ -30,7 +33,7 @@ const tripInfoPresenter = new TripInfoPresenter({
   offersModel,
 });
 
-const newEventButton = document.querySelector('.trip-main__event-add-btn');
+const newEventButtonElement = document.querySelector('.trip-main__event-add-btn');
 
 const boardPresenter = new BoardPresenter({
   boardContainer: tripEventsElement,
@@ -39,12 +42,12 @@ const boardPresenter = new BoardPresenter({
   pointsModel,
   filterModel,
   onNewPointFormToggle: (isOpen) => {
-    newEventButton.disabled = isOpen;
+    newEventButtonElement.disabled = isOpen;
   },
 });
 
 const filterPresenter = new FilterPresenter({
-  filterContainer,
+  filterContainer: filterContainerElement,
   pointsModel,
   filterModel,
 });
@@ -53,7 +56,7 @@ async function init() {
   const loadingView = new LoadingView();
   let isLoadingFailed = false;
 
-  newEventButton.disabled = true;
+  newEventButtonElement.disabled = true;
   render(loadingView, tripEventsElement);
 
   try {
@@ -66,7 +69,7 @@ async function init() {
     destinationsModel.destinations = destinations;
     offersModel.offers = offers;
     pointsModel.points = points;
-    newEventButton.disabled = false;
+    newEventButtonElement.disabled = false;
   } catch {
     isLoadingFailed = true;
   } finally {
@@ -84,7 +87,7 @@ async function init() {
   boardPresenter.init();
 }
 
-newEventButton.addEventListener('click', () => {
+newEventButtonElement.addEventListener('click', () => {
   boardPresenter.openNewPoint();
 });
 
