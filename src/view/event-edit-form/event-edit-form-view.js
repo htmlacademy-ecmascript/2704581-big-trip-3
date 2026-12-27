@@ -1,3 +1,5 @@
+import { createElement } from '../../framework/render.js';
+import { getUtcDateFromPicker, humanizeFormDate } from '../../utils/utils.js';
 import { createFormHeaderTemplate } from './form-header-view.js';
 import { createFormEventDetailsTemplate } from './form-event-details-view.js';
 import { ButtonText, FORM_DATE_FORMAT, UserAction } from '../../const.js';
@@ -23,6 +25,10 @@ function createFormTemplate(
 }
 
 export default class EventEditFormView extends AbstractStatefulView {
+  #destinationInput;
+  #saveButton;
+  #resetButton;
+  #details;
   #destination = null;
   #offersByType = null;
   #destinations = null;
@@ -71,12 +77,11 @@ export default class EventEditFormView extends AbstractStatefulView {
       .querySelector('.event__type-group')
       .addEventListener('change', this.#onTypeChange);
 
-    const destinationInput = this.element.querySelector('.event__input--destination');
-
-    destinationInput.addEventListener('change', this.#onDestinationChange);
-    destinationInput.addEventListener('input', (evt) => {
-      evt.target.setCustomValidity('');
-    });
+    this.#destinationInput = this.element.querySelector('.event__input--destination');
+    this.#saveButton = this.element.querySelector('.event__save-btn');
+    this.#resetButton = this.element.querySelector('.event__reset-btn');
+    this.#details = this.element.querySelector('.event__details');
+    this.#destinationInput.addEventListener('input', this.#onDestinationInput);
 
     this.element
       .querySelector('.event__input--price')
@@ -117,17 +122,9 @@ export default class EventEditFormView extends AbstractStatefulView {
       return null;
     }
 
-    const destinationInput = this.element.querySelector(
-      '.event__input--destination',
-    );
-    const destinationName = destinationInput.value.trim();
-    const destination = this.#destinations.find(
-      (item) => item.name === destinationName,
-    );
-
-    if (!destination) {
-      destinationInput.setCustomValidity('Choose a destination from the list.');
-      destinationInput.reportValidity();
+    if (!this.#destination) {
+      this.#destinationInput.setCustomValidity('Choose a destination from the list.');
+      this.#destinationInput.reportValidity();
       return null;
     }
 
@@ -141,7 +138,7 @@ export default class EventEditFormView extends AbstractStatefulView {
 
     return {
       ...this._state,
-      destination: destination.id,
+      destination: this.#destination.id,
       'basePrice': price,
     };
   }
@@ -180,9 +177,7 @@ export default class EventEditFormView extends AbstractStatefulView {
 
   setDeleteClickHandler(callback) {
     this.#deleteClickHandler = callback;
-    this.element
-      .querySelector('.event__reset-btn')
-      .addEventListener('click', callback);
+    this.#resetButton.addEventListener('click', callback);
   }
 
   initDatepickers() {
@@ -199,42 +194,37 @@ export default class EventEditFormView extends AbstractStatefulView {
         enableTime: true,
         'time_24hr': true,
         dateFormat: FORM_DATE_FORMAT,
-        defaultDate: currentDate ? new Date(currentDate) : undefined,
+        defaultDate: humanizeFormDate(currentDate) || undefined,
         onChange: ([date], _dateString, picker) => {
+          const value = getUtcDateFromPicker(date);
           const isStart = stateKey === 'dateFrom';
           const otherDate = this._state[isStart ? 'dateTo' : 'dateFrom'];
+          const start = isStart ? value : otherDate;
+          const end = isStart ? otherDate : value;
 
-          if (date && otherDate) {
-            const otherTime = new Date(otherDate);
-            const isInvalid = isStart ? date > otherTime : date < otherTime;
-
-            if (isInvalid) {
-              const previousDate = this._state[stateKey];
-              picker.setDate(previousDate ? new Date(previousDate) : [], false);
-              return;
-            }
+          if (Date.parse(start) > Date.parse(end)) {
+            picker.setDate(humanizeFormDate(this._state[stateKey]), false);
+            return;
           }
 
-          this._setState({ [stateKey]: date?.toISOString() ?? '' });
+          this._setState({ [stateKey]: value });
         },
       });
     });
   }
 
   #setRequestState(action = null) {
-    const saveButton = this.element.querySelector('.event__save-btn');
-    const resetButton = this.element.querySelector('.event__reset-btn');
     const isSaving = action === UserAction.ADD_POINT ||
       action === UserAction.UPDATE_POINT;
 
-    saveButton.textContent = isSaving ? ButtonText.SAVING : ButtonText.SAVE;
+    this.#saveButton.textContent = isSaving ? ButtonText.SAVING : ButtonText.SAVE;
 
     if (this.#isNew) {
-      resetButton.textContent = ButtonText.CANCEL;
+      this.#resetButton.textContent = ButtonText.CANCEL;
       return;
     }
 
-    resetButton.textContent = action === UserAction.DELETE_POINT
+    this.#resetButton.textContent = action === UserAction.DELETE_POINT
       ? ButtonText.DELETING
       : ButtonText.DELETE;
   }
@@ -255,20 +245,24 @@ export default class EventEditFormView extends AbstractStatefulView {
     });
   };
 
-  #onDestinationChange = (evt) => {
-    const destination = this.#destinations.find(
-      (item) => item.name === evt.target.value,
-    );
+  #onDestinationInput = () => {
+    this.#destinationInput.setCustomValidity('');
+    const name = this.#destinationInput.value.trim();
+    const destination = this.#destinations.find((item) => item.name === name) ?? null;
 
-    if (!destination) {
+    if (destination === this.#destination) {
       return;
     }
 
     this.#destination = destination;
+    this._setState({ destination: destination?.id ?? null });
 
-    this.updateElement({
-      destination: destination.id,
-    });
+    const template = createFormEventDetailsTemplate(this._state, destination, this.#offersByType);
+    this.#details?.remove();
+    this.#details = template ? createElement(template) : null;
+    if (this.#details) {
+      this.#destinationInput.form.append(this.#details);
+    }
   };
 
   #onPriceInput = (evt) => {

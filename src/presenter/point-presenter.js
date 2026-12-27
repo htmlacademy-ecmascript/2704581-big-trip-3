@@ -62,10 +62,6 @@ export default class PointPresenter {
     };
   }
 
-  #shakeCard() {
-    this.#eventItemComponent.shakeIfConnected();
-  }
-
   resetView = () => {
     this.#closeForm();
   };
@@ -74,6 +70,10 @@ export default class PointPresenter {
     this.resetView();
     remove(this.#eventItemComponent);
     remove(this.#eventEditComponent);
+  }
+
+  #shakeCard() {
+    this.#eventItemComponent.shakeIfConnected();
   }
 
   #getPointDetails(point) {
@@ -126,12 +126,7 @@ export default class PointPresenter {
     this.#onModeChange();
 
     const point = this.#point;
-    const destination = this.#destinations.find(
-      (item) => item.id === point.destination,
-    );
-    const offersByType = this.#offers.find(
-      (item) => item.type === point.type,
-    );
+    const { destination, offersByType } = this.#getPointDetails(point);
 
     this.#eventEditComponent = new EventEditFormView({
       point,
